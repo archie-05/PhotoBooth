@@ -39,6 +39,7 @@
     display:flex;flex-direction:column;gap:14px}
   .card h2{font-size:28px}
   label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+  select{font:400 18px var(--sans);padding:14px;border-radius:12px;border:1px solid var(--champagne);background:#fff;color:var(--ink);width:100%}
   input[type=text],input[type=number]{font:400 18px var(--sans);padding:14px;border-radius:12px;
     border:1px solid var(--champagne);background:#fff;color:var(--ink);width:100%}
   label.check{flex-direction:row;align-items:center;gap:12px}
@@ -135,8 +136,15 @@
     <section class="card">
       <h2>Camera check</h2>
       <p class="hint">If faces look stretched or squished, tap Test camera and drag the slider until a face looks natural. Also turn off Center Stage: with the camera on, open Control Center, tap Video Effects, then Center Stage.</p>
+      <label>Camera
+        <select id="camSelect"><option value="">Automatic (avoids Ultra Wide)</option></select>
+      </label>
+      <p class="hint">The list fills in after you tap Test camera. If the picture is still too wide, choose another camera here, or use Zoom in.</p>
       <div id="testStage"><video id="testVideo" class="cam" autoplay playsinline muted></video></div>
       <div class="status" id="camInfo"></div>
+      <label>Zoom in <span id="zoomVal"></span>
+        <input type="range" id="zoom" min="1" max="2.5" step="0.05">
+      </label>
       <label>Width correction <span id="stretchVal"></span>
         <input type="range" id="stretch" min="0.7" max="1.3" step="0.01">
       </label>
@@ -225,9 +233,9 @@ const W = 1200, H = 1800, CELL_W = 535, CELL_H = 750;
 const CELLS = [[50,50],[615,50],[50,830],[615,830]];   // bottom 220px = caption strip
 
 /* ---------- Settings (localStorage) ---------- */
-const DEFAULTS = {stretch:1, countSecs:3, resetSecs:30, pin:"1234",
+const DEFAULTS = {zoom:1, stretch:1, countSecs:3, resetSecs:30, pin:"1234",
                   autoDownload:true, fullscreen:false, caption:"Happy 3rd Birthday!"};
-let cfg = {...DEFAULTS};
+let cfg = {...DEFAULTS, camId:"", camLabel:""};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("booth") || "{}")); } catch {}
 const saveCfg = () => { try { localStorage.setItem("booth", JSON.stringify(cfg)); } catch {} };
 
@@ -402,8 +410,7 @@ async function startCamera() {
   try {
     if (!cameraLive()) {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera needs HTTPS and a current browser.");
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio:false, video:{facingMode:"user"}});
+      stream = await getFrontStream();
       video.srcObject = stream;
     }
     await video.play();
@@ -415,6 +422,42 @@ async function startCamera() {
   }
   starting = false;
 }
+/* Open the front camera. Safari may hand back the Ultra Wide lens, so unless the host picked
+   a camera, switch to another front camera that isn't labelled Ultra Wide. */
+let knownCams = [];
+async function getFrontStream() {
+  const md = navigator.mediaDevices;
+  const open = id => md.getUserMedia({audio:false, video: id ? {deviceId:{exact:id}} : {facingMode:"user"}});
+  let s;
+  try { s = await open(cfg.camId); } catch { s = await open(""); }   // saved id may be stale
+  try {
+    knownCams = (await md.enumerateDevices()).filter(d => d.kind === "videoinput");
+    const track = s.getVideoTracks()[0], curId = track.getSettings().deviceId;
+    let target = null;
+    if (cfg.camLabel) {
+      const d = knownCams.find(c => c.label === cfg.camLabel);
+      if (d && d.deviceId !== curId) target = d;
+    } else if (/ultra/i.test(track.label)) {
+      target = knownCams.find(c => /front/i.test(c.label) && !/ultra/i.test(c.label));
+    }
+    if (target) {
+      try { const s2 = await open(target.deviceId); s.getTracks().forEach(t => t.stop()); s = s2; } catch {}
+    }
+  } catch {}
+  return s;
+}
+function fillCamList() {
+  const sel = $("camSelect");
+  sel.textContent = "";
+  sel.add(new Option("Automatic (avoids Ultra Wide)", ""));
+  knownCams.forEach((d, i) => sel.add(new Option(d.label || `Camera ${i+1}`, d.deviceId)));
+  sel.value = cfg.camLabel ? ([...sel.options].find(o => o.text === cfg.camLabel)?.value ?? "") : "";
+}
+$("camSelect").onchange = e => {
+  const o = e.target.selectedOptions[0];
+  cfg.camId = e.target.value; cfg.camLabel = e.target.value ? o.text : ""; saveCfg();
+  if (testStream) { stopTest(); $("testCam").click(); }
+};
 function stopCamera() {
   stream?.getTracks().forEach(t => t.stop());
   stream = null; video.srcObject = null;
@@ -434,13 +477,14 @@ function layoutVideo(v, stageEl) {
   const vw = v.videoWidth, vh = v.videoHeight, sw = stageEl.clientWidth, sh = stageEl.clientHeight;
   if (!vw || !vh || !sw || !sh) return;
   const a = vw * cfg.stretch / vh;
-  const w = a > sw / sh ? sh * a : sw, h = a > sw / sh ? sh : sw / a;
+  const w = (a > sw / sh ? sh * a : sw) * cfg.zoom, h = (a > sw / sh ? sh : sw / a) * cfg.zoom;
   Object.assign(v.style, {width:w+"px", height:h+"px", left:(sw-w)/2+"px", top:(sh-h)/2+"px"});
 }
 function layoutAll() {
   layoutVideo($("video"), $("stage"));
   layoutVideo($("testVideo"), $("testStage"));
   $("stretchVal").textContent = Math.round(cfg.stretch * 100) + "%";
+  $("zoomVal").textContent = cfg.zoom.toFixed(2) + "×";
 }
 ["loadedmetadata","resize"].forEach(ev => {
   video.addEventListener(ev, layoutAll); $("testVideo").addEventListener(ev, layoutAll);
@@ -457,17 +501,22 @@ $("testCam").onclick = async () => {
   if (testStream) { stopTest(); return; }
   const info = $("camInfo");
   try {
-    testStream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:"user"}});
+    testStream = await getFrontStream();
+    fillCamList();
     const tv = $("testVideo");
     tv.srcObject = testStream; await tv.play();
     $("testCam").textContent = "Stop test";
-    const s = testStream.getVideoTracks()[0].getSettings();
-    info.textContent = `Camera sends ${tv.videoWidth}×${tv.videoHeight} (${(tv.videoWidth/tv.videoHeight).toFixed(2)} wide per 1 tall)` +
-      (s.frameRate ? `, ${Math.round(s.frameRate)} fps` : "");
+    const tr = testStream.getVideoTracks()[0], st = tr.getSettings();
+    let caps = {}; try { caps = tr.getCapabilities?.() || {}; } catch {}
+    info.textContent = `Using: ${tr.label || "unknown camera"}. Sends ${tv.videoWidth}×${tv.videoHeight}` +
+      (st.frameRate ? ` at ${Math.round(st.frameRate)} fps` : "") +
+      (caps.width ? `. Sensor up to ${caps.width.max}×${caps.height.max}` : "") +
+      (caps.zoom ? `. Camera zoom ${caps.zoom.min} to ${caps.zoom.max}` : ". No camera zoom") +
+      `. ${knownCams.length} camera${knownCams.length === 1 ? "" : "s"} found.`;
     layoutAll();
   } catch (err) { info.textContent = "Camera error: " + err.message; stopTest(); }
 };
-$("stretchReset").onclick = () => { cfg.stretch = 1; saveCfg(); fillForm(); layoutAll(); };
+$("stretchReset").onclick = () => { cfg.stretch = 1; cfg.zoom = 1; saveCfg(); fillForm(); layoutAll(); };
 new ResizeObserver(sizeStage).observe($("stageArea"));
 
 /* ---------- Sound (synthesized, no files) ---------- */
@@ -520,6 +569,7 @@ function grabFrame() {
   const k = cfg.stretch, cellA = CELL_W / CELL_H, fullW = vw * k;   // crop in corrected space
   let cw = fullW, ch = vh;
   if (fullW / vh > cellA) cw = vh * cellA; else ch = fullW / cellA;
+  cw /= cfg.zoom; ch /= cfg.zoom;                                   // digital zoom = tighter crop
   const sw = cw / k, sh = ch;
   ctx.translate(CELL_W, 0); ctx.scale(-1, 1);          // match the mirrored preview
   ctx.drawImage(video, (vw-sw)/2, (vh-sh)/2, sw, sh, 0, 0, CELL_W, CELL_H);
