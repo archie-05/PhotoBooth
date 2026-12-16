@@ -1,169 +1,671 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>Photo Booth</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Birthday Photo Booth</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#14121c;--panel:#221f30;--ink:#fff;--mut:#a9a4c0;--acc:#ff4d8d;--line:#3a3552;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f1fa;--panel:#fff;--ink:#1d1a28;--mut:#6b6683;--line:#d8d3ea;color-scheme:light}}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
-#app{height:100%;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:8px;padding:8px 14px}
-header h1{font-size:20px;margin:0;flex:1}
-button,select,input{font:inherit;color:inherit}
-.btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer}
-.btn.on,.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
-main{flex:1;display:flex;gap:12px;padding:6px 12px 12px;min-height:0}
-@media (orientation:portrait){main{flex-direction:column}}
-#left{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:0}
-#stage{position:relative;aspect-ratio:4/3;width:min(100%,calc((100dvh - 250px)*1.3333));background:#000;border-radius:16px;overflow:hidden;touch-action:none}
-@media (orientation:portrait){#stage{width:min(100%,calc((100dvh - 480px)*1.3333))}}
-#v,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#ov,#stk{pointer-events:none}
-#stk{position:absolute;inset:0}
-.stk{position:absolute;transform:translate(-50%,-50%);line-height:1;pointer-events:auto;touch-action:none;cursor:grab;padding:2px;border:2px dashed transparent;border-radius:10px;font-family:"Apple Color Emoji",serif}
-.stk.sel{border-color:#fff;background:rgba(255,255,255,.12)}
-#cd{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(30vw,200px);font-weight:900;text-shadow:0 4px 24px #000;pointer-events:none}
-#cd small{font-size:28px}
-#fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
-#err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#000a;cursor:pointer}
-.row{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
-#shut{width:78px;height:78px;border-radius:50%;border:6px solid #fff;background:var(--acc);box-shadow:0 0 0 3px var(--acc);cursor:pointer}
-#shut:disabled{opacity:.5}
-#selbar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 10px}
-#selbar input{width:140px}
-aside{width:340px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}
-@media (orientation:portrait){aside{width:auto;max-height:34%}}
-.tabs{display:flex;gap:6px}.tabs .btn{flex:1;padding:8px 4px;font-size:14px}
-.pn{overflow:auto;flex:1}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
-.em{font-size:30px;background:none;border:0;padding:4px;cursor:pointer}
-h3{margin:8px 0 2px;font-size:13px;color:var(--mut);font-weight:600;text-transform:uppercase}
-.f{display:flex;flex-direction:column;gap:3px;margin:8px 0;font-size:14px;color:var(--mut)}
-.f input,.f select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--ink)}
-.ovl{position:fixed;inset:0;background:rgba(10,8,18,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;z-index:5;color:#fff}
-.ovl[hidden],[hidden]{display:none!important}
-#rimg{max-width:90vw;max-height:62vh;border-radius:10px;box-shadow:0 8px 40px #000}
-#qbox{background:#fff;padding:12px;border-radius:12px;width:260px}#qbox svg{width:100%;height:auto;display:block}
-#exit{position:fixed;top:0;left:0;width:70px;height:70px;z-index:9}
-body:not(.kiosk) #exit{display:none}
-body.kiosk header,body.kiosk .tabs [data-t="settings"],body.kiosk #p-settings{display:none}
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:10px 16px;border-radius:999px;z-index:10;font-size:14px}
-</style></head>
-<body><div id="app">
-<header><h1>📸 Photo Booth</h1><button class="btn" id="flip">Flip camera</button><button class="btn" id="kio">Kiosk mode</button></header>
-<main>
-<div id="left">
- <div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="ov"></canvas><div id="stk"></div><div id="cd"></div><div id="fl"></div><div id="err" hidden></div></div>
- <div id="selbar" class="row" hidden><span id="selch" style="font-size:26px"></span><button class="btn" id="sm">−</button><input type="range" id="ssz" min="4" max="80" value="16"><button class="btn" id="sp">+</button><button class="btn" id="srl">⟲</button><button class="btn" id="srr">⟳</button><button class="btn" id="sfl">⇋</button><button class="btn" id="sdel">🗑</button></div>
- <div class="row"><div class="row"><button class="btn on" data-m="1">1 photo</button><button class="btn" data-m="4">4-photo strip</button></div><button id="shut" aria-label="Take photo"></button></div>
+  :root{
+    --ivory:#fbf7f0; --blush:#f3d9d6; --rose:#a95f68; --champagne:#c9a96a;
+    --ink:#4a3b37; --white:#fffdf9;
+    --serif:"Cormorant Garamond",Georgia,serif;
+    --sans:"Nunito Sans",-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  /* Fixed body + no overscroll stops pull-to-refresh and rubber-banding */
+  html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+  body{position:fixed;inset:0;background:linear-gradient(160deg,var(--ivory),var(--blush));
+    color:var(--ink);font-family:var(--sans);touch-action:manipulation}
+  input{-webkit-user-select:text;user-select:text}
+  [hidden]{display:none!important}
+  h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.15}
+
+  button,.btn{font:700 18px var(--sans);min-height:56px;padding:12px 26px;border-radius:999px;
+    border:2px solid var(--champagne);background:var(--white);color:var(--ink);cursor:pointer;
+    touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center}
+  button.primary{background:var(--rose);border-color:var(--rose);color:#fff}
+  button:active,.btn:active{transform:scale(.97)}
+  button:disabled{opacity:.5}
+
+  /* ---------- Settings ---------- */
+  #settings{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;padding:28px 20px 60px}
+  .wrap{max-width:660px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  #settings h1{font-size:42px;text-align:center}
+  .card{background:var(--white);border:1px solid var(--champagne);border-radius:20px;padding:22px;
+    display:flex;flex-direction:column;gap:14px}
+  .card h2{font-size:28px}
+  label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+  input[type=text],input[type=number]{font:400 18px var(--sans);padding:14px;border-radius:12px;
+    border:1px solid var(--champagne);background:#fff;color:var(--ink);width:100%}
+  label.check{flex-direction:row;align-items:center;gap:12px}
+  label.check input{width:26px;height:26px;accent-color:var(--rose)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .hint{font-size:15px;opacity:.8;line-height:1.45}
+  .status{font-weight:700;min-height:1.3em}
+  #overlayPreview{width:200px;aspect-ratio:2/3;align-self:center;border-radius:8px;
+    border:1px dashed var(--champagne);background:#ddd}
+  #gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  #gallery button{padding:4px;border-radius:10px}
+  #gallery img{width:100%;display:block;border-radius:6px;pointer-events:none}
+
+  /* ---------- Kiosk ---------- */
+  #kiosk{position:absolute;inset:0;display:flex;flex-direction:column;
+    padding:max(14px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+  #exitTrigger{position:absolute;top:4px;right:4px;z-index:20;width:56px;height:56px;min-height:0;
+    padding:0;border:0;background:transparent;color:var(--champagne);opacity:.35;font-size:20px}
+  .screen{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+  .screen h2{font-size:clamp(28px,5vw,44px);padding:0 44px}
+  /* The stage has the same shape as one grid cell, so framing = what gets printed */
+  #stageArea{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+  #stage{position:relative;overflow:hidden;border-radius:22px;background:#000;
+    border:6px solid var(--white);box-shadow:0 10px 30px #4a3b3733}
+  #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transform:scaleX(-1);pointer-events:none}
+  .bw #video{filter:grayscale(1)}
+  #countdown,#message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:var(--serif);text-shadow:0 3px 18px #000a;pointer-events:none;padding:20px}
+  #countdown{font-size:clamp(160px,38vw,340px);font-weight:700}
+  #countdown.pop{animation:pop .8s ease-out}
+  @keyframes pop{from{transform:scale(1.4);opacity:0}30%{opacity:1}to{transform:scale(1)}}
+  #message{font-size:clamp(30px,6vw,52px);align-items:flex-end;padding-bottom:40px}
+  #cameraError{position:absolute;inset:0;display:flex;flex-direction:column;gap:16px;
+    align-items:center;justify-content:center;color:#fff;padding:24px}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}
+  #flash.go{animation:flash .55s ease-out}
+  @keyframes flash{0%,25%{opacity:1}100%{opacity:0}}
+  #controls{min-height:150px;display:flex;flex-direction:column;align-items:center;gap:14px;justify-content:center}
+  .toggle{display:flex;gap:8px}
+  .toggle button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  #start{font:700 34px var(--serif);min-height:78px;padding:10px 70px}
+  #progress{font:700 26px var(--serif)}
+
+  #finalImg{flex:1;min-height:0;max-width:100%;object-fit:contain;
+    filter:drop-shadow(0 8px 18px #4a3b3740);pointer-events:none}
+  #shareRow{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+  #shareRow button{min-width:200px;min-height:68px;font-size:20px}
+  #shareStatus{font-weight:700;min-height:1.3em}
+  #bar{width:min(420px,80%);height:8px;border-radius:9px;background:#fff;overflow:hidden}
+  #barFill{height:100%;width:100%;background:var(--champagne);transform-origin:left}
+
+  /* ---------- PIN modal ---------- */
+  #pinModal{position:fixed;inset:0;background:#4a3b37cc;z-index:40;display:flex;align-items:center;justify-content:center}
+  .pin{background:var(--ivory);border-radius:24px;padding:24px;text-align:center;width:320px}
+  #pinDots{font-size:34px;letter-spacing:14px;margin:10px 0;min-height:44px}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .keys button{padding:0;min-height:70px;font-size:26px}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+</style>
+</head>
+<body>
+
+<!-- ================= SETTINGS MODE ================= -->
+<main id="settings">
+  <div class="wrap">
+    <h1>Photo Booth Setup</h1>
+
+    <section class="card">
+      <h2>Border overlay</h2>
+      <p class="hint">Transparent PNG, 1200 × 1800. Download the layout guide to see where the four photos sit.</p>
+      <canvas id="overlayPreview" width="400" height="600"></canvas>
+      <div class="row">
+        <label class="btn">Upload PNG<input id="overlayFile" type="file" accept="image/png" hidden></label>
+        <button id="overlayRemove">Use default</button>
+        <button id="guideBtn">Layout guide</button>
+      </div>
+      <label>Default border caption
+        <input type="text" id="caption" maxlength="40">
+      </label>
+      <div class="status" id="overlayStatus"></div>
+    </section>
+
+    <section class="card">
+      <h2>Timing, PIN and saving</h2>
+      <label>Countdown seconds per photo<input type="number" id="countSecs" min="1" max="10" inputmode="numeric"></label>
+      <label>Auto-reset after (seconds)<input type="number" id="resetSecs" min="10" max="180" inputmode="numeric"></label>
+      <label>4-digit exit PIN<input type="text" id="pin" maxlength="4" inputmode="numeric" pattern="[0-9]*"></label>
+      <label class="check"><input type="checkbox" id="autoDownload">Auto-download every photo (Safari may ask to confirm)</label>
+      <label class="check"><input type="checkbox" id="fullscreen">Also hide Safari's toolbars (may show Safari warnings; test first)</label>
+    </section>
+
+    <section class="card">
+      <h2>Saved photos</h2>
+      <p class="hint">A copy of every session is kept in this browser. Tap one to save or share it.</p>
+      <div id="gallery"></div>
+      <div class="row"><button id="clearGallery">Delete all copies</button></div>
+    </section>
+
+    <button class="primary" id="launch">Launch Kiosk Mode</button>
+  </div>
+</main>
+
+<!-- ================= KIOSK MODE ================= -->
+<main id="kiosk" hidden>
+  <button id="exitTrigger" aria-label="Host exit">♥</button>
+
+  <section class="screen" id="booth">
+    <h2 id="boothTitle">Say “I do” to cake!</h2>
+    <div id="stageArea">
+      <div id="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="countdown"></div>
+        <div id="message"></div>
+        <div id="cameraError" hidden>
+          <p id="cameraErrorText"></p>
+          <button id="retryCamera">Try camera again</button>
+        </div>
+      </div>
+    </div>
+    <div id="controls">
+      <div class="toggle" id="toggle">
+        <button data-mode="color" aria-pressed="true">Full Color</button>
+        <button data-mode="bw" aria-pressed="false">Black &amp; White</button>
+      </div>
+      <button class="primary" id="start">Tap to Start</button>
+      <div id="progress" hidden></div>
+    </div>
+  </section>
+
+  <section class="screen" id="final" hidden>
+    <h2>Happily ever after!</h2>
+    <img id="finalImg" alt="Your photo booth picture">
+    <div id="shareRow">
+      <button class="primary" id="sendBtn">Send (AirDrop, Text, Email)</button>
+      <button id="saveBtn">Download to iPad</button>
+      <button id="done">Done / Start Over</button>
+    </div>
+    <div id="shareStatus" aria-live="polite"></div>
+    <div id="bar"><div id="barFill"></div></div>
+    <div id="resetText"></div>
+  </section>
+</main>
+
+<div id="flash"></div>
+
+<div id="pinModal" hidden>
+  <div class="pin" id="pinCard">
+    <h2>Host PIN</h2>
+    <div id="pinDots"></div>
+    <div class="keys" id="keys"></div>
+  </div>
 </div>
-<aside>
- <div class="tabs"><button class="btn on" data-t="stickers">Stickers</button><button class="btn" data-t="frames">Frames</button><button class="btn" data-t="filters">Filters</button><button class="btn" data-t="settings">Settings</button></div>
- <div class="pn" id="p-stickers"></div>
- <div class="pn" id="p-frames" hidden><div class="chips" id="cf"></div></div>
- <div class="pn" id="p-filters" hidden><div class="chips" id="cfi"></div></div>
- <div class="pn" id="p-settings" hidden>
-  <label class="f">Email address for the Email / QR buttons<input id="semail" type="email" placeholder="you@example.com"></label>
-  <label class="f">Caption text on frames and strips<input id="stext"></label>
-  <label class="f">Countdown<select id="scd"><option value="0">None</option><option value="3">3 seconds</option><option value="5">5 seconds</option></select></label>
-  <label class="f">Kiosk: return to camera after<select id="srs"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label>
-  <p style="font-size:13px;color:var(--mut)">Kiosk mode hides settings. To exit, tap the top-left corner 5 times.</p>
- </div>
-</aside></main>
-<div id="exit"></div>
-<div class="ovl" id="res" hidden><img id="rimg" alt="Your photo"><div class="row"><button class="btn" id="bShare">📤 Share / Save</button><button class="btn" id="bMail">✉️ Email</button><button class="btn" id="bQr">🔳 QR</button><button class="btn" id="bDone">Done</button></div></div>
-<div class="ovl" id="qm" hidden><div id="qbox"></div><div id="qt" style="font-size:14px;text-align:center"></div><button class="btn" id="qx">Close</button></div>
-</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
 <script>
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let S={frame:'party',filter:'none',mode:1,cd:3,text:'Party Time!',email:'',reset:30};
-try{Object.assign(S,JSON.parse(localStorage.getItem('pb')||'{}'))}catch(e){}
-const store=()=>{try{localStorage.setItem('pb',JSON.stringify(S))}catch(e){}};
-const vid=$('#v'),stage=$('#stage'),ov=$('#ov'),stk=$('#stk'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let facing='user',stream,stickers=[],els=new Map(),sel=null,nid=1,busy=false,blob=null,rurl=null,rt=null;
-function toast(t){const e=document.createElement('div');e.id='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3500)}
-async function cam(){try{stream&&stream.getTracks().forEach(t=>t.stop());stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:960}},audio:false});vid.srcObject=stream;vid.style.transform=facing==='user'?'scaleX(-1)':'none';$('#err').hidden=true}catch(e){$('#err').hidden=false;$('#err').textContent='Camera unavailable. Allow camera access for this page in Safari, then tap here to retry.'}}
-$('#err').onclick=cam;$('#flip').onclick=()=>{facing=facing==='user'?'environment':'user';cam()};
-/* ---------- frames & filters ---------- */
-const FR=[['party','Party'],['polaroid','Polaroid'],['hearts','Hearts'],['neon','Neon'],['film','Film strip'],['banner','Banner'],['none','None']];
-const FI=[['none','Normal'],['bw','B&W'],['sepia','Sepia'],['warm','Warm'],['pop','Pop']];
-const FCSS={none:'',bw:'grayscale(1) contrast(1.1)',sepia:'sepia(.9)',warm:'sepia(.35) saturate(1.5)',pop:'saturate(1.8) contrast(1.15)'};
-function rng(a){return()=>(a=(a*16807)%2147483647)/2147483647}
-function drawFrame(c,w,h,t,txt){const m=Math.min(w,h);c.save();c.textAlign='center';c.textBaseline='middle';
- const lab=(y,fill,stroke,sz)=>{c.font=`800 ${sz}px "Marker Felt","Chalkboard SE",system-ui,sans-serif`;c.lineJoin='round';if(stroke){c.lineWidth=sz/5;c.strokeStyle=stroke;c.strokeText(txt,w/2,y)}c.fillStyle=fill;c.fillText(txt,w/2,y)};
- if(t==='party'){const b=m*.05,g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#ff4d8d');g.addColorStop(.5,'#ffd93d');g.addColorStop(1,'#4dd2ff');c.fillStyle=g;c.fillRect(0,0,w,b);c.fillRect(0,h-b,w,b);c.fillRect(0,0,b,h);c.fillRect(w-b,0,b,h);const r=rng(7),cl=['#ff4d8d','#ffd93d','#4dd2ff','#7cff6b','#b36bff'];for(let i=0;i<80;i++){c.fillStyle=cl[i%5];c.fillRect(r()*w,r()*h*.3,m*.016,m*.032)}lab(h-b*2.6,'#fff','#ff4d8d',m*.08)}
- else if(t==='polaroid'){const b=m*.04,bb=m*.17;c.fillStyle='#fff';c.fillRect(0,0,w,b);c.fillRect(0,0,b,h);c.fillRect(w-b,0,b,h);c.fillRect(0,h-bb,w,bb);lab(h-bb/2,'#222',null,m*.08)}
- else if(t==='hearts'){c.font=`${m*.06}px "Apple Color Emoji",serif`;const n=14,sx=w/n,sy=h/10;for(let i=0;i<=n;i++){c.fillText('❤️',i*sx,m*.035);c.fillText('💖',i*sx+sx/2,h-m*.035)}for(let j=1;j<10;j++){c.fillText('💕',m*.035,j*sy);c.fillText('💗',w-m*.035,j*sy)}}
- else if(t==='neon'){c.shadowBlur=m*.04;c.lineWidth=m*.012;c.shadowColor='#ff2fd0';c.strokeStyle='#ff7ae8';c.strokeRect(m*.03,m*.03,w-m*.06,h-m*.06);c.shadowColor='#2fe6ff';c.strokeStyle='#8ff3ff';c.strokeRect(m*.055,m*.055,w-m*.11,h-m*.11);c.shadowColor='#2fe6ff';lab(h-m*.11,'#e8fdff',null,m*.065)}
- else if(t==='film'){const b=m*.09;c.fillStyle='#111';c.fillRect(0,0,w,b);c.fillRect(0,h-b,w,b);c.fillStyle='#eee';const n=18,sw=w/n;for(let i=0;i<n;i++){c.fillRect(i*sw+sw*.25,b*.3,sw*.5,b*.4);c.fillRect(i*sw+sw*.25,h-b*.7,sw*.5,b*.4)}}
- else if(t==='banner'){c.fillStyle='rgba(0,0,0,.65)';c.fillRect(0,h*.84,w,h*.16);lab(h*.92,'#ffd93d',null,m*.08)}
- c.restore()}
-function filt(c,w,h,f){if(f==='none')return;const d=c.getImageData(0,0,w,h),p=d.data;for(let i=0;i<p.length;i+=4){let r=p[i],g=p[i+1],b=p[i+2];const l=.3*r+.59*g+.11*b;
- if(f==='bw'){r=g=b=(l-128)*1.1+128}
- else if(f==='sepia'){const R=r,G=g,B=b;r=.393*R+.769*G+.189*B;g=.349*R+.686*G+.168*B;b=.272*R+.534*G+.131*B}
- else if(f==='warm'){r=r*1.12+8;g=g*1.03;b=b*.85}
- else if(f==='pop'){r=(l+(r-l)*1.7-128)*1.12+128;g=(l+(g-l)*1.7-128)*1.12+128;b=(l+(b-l)*1.7-128)*1.12+128}
- p[i]=r;p[i+1]=g;p[i+2]=b}c.putImageData(d,0,0)}
-function redraw(){const d=window.devicePixelRatio||1,w=stage.clientWidth,h=stage.clientHeight;ov.width=w*d;ov.height=h*d;drawFrame(ov.getContext('2d'),ov.width,ov.height,S.frame,S.text);vid.style.filter=FCSS[S.filter]||'';updAll()}
-/* ---------- stickers ---------- */
-const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-function pos(e,s){e.style.left=s.x*100+'%';e.style.top=s.y*100+'%';e.style.fontSize=s.s*stage.clientWidth+'px';e.style.transform=`translate(-50%,-50%) rotate(${s.r}deg) scaleX(${s.fx})`;e.classList.toggle('sel',sel===s.id)}
-function updAll(){stickers.forEach(s=>pos(els.get(s.id),s));const s=stickers.find(x=>x.id===sel);$('#selbar').hidden=!s;if(s){$('#selch').textContent=s.ch;$('#ssz').value=Math.round(s.s*100)}}
-function addSticker(ch){const s={id:nid++,ch,x:.5,y:.5,s:.16,r:0,fx:1};stickers.push(s);const e=document.createElement('div');e.className='stk';e.textContent=ch;e.dataset.id=s.id;stk.appendChild(e);els.set(s.id,e);sel=s.id;updAll()}
-function delSticker(id){stickers=stickers.filter(s=>s.id!==id);els.get(id)?.remove();els.delete(id);sel=null;updAll()}
-function clearStickers(){[...els.keys()].forEach(delSticker)}
-const ptrs=new Map(),find=id=>stickers.find(s=>s.id==id);
-stage.addEventListener('pointerdown',ev=>{const e=ev.target.closest('.stk');if(!e){sel=null;updAll();return}sel=+e.dataset.id;e.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,id:sel});updAll()});
-stage.addEventListener('pointermove',ev=>{const p=ptrs.get(ev.pointerId);if(!p)return;const s=find(p.id);if(!s)return;const r=stage.getBoundingClientRect(),px=p.x,py=p.y;p.x=ev.clientX;p.y=ev.clientY;
- if(ptrs.size>=2){const o=[...ptrs].find(([k])=>k!==ev.pointerId)[1],d0=Math.hypot(px-o.x,py-o.y),d1=Math.hypot(p.x-o.x,p.y-o.y);if(d0>5){s.s=clamp(s.s*d1/d0,.04,.9);s.r+=(Math.atan2(p.y-o.y,p.x-o.x)-Math.atan2(py-o.y,px-o.x))*180/Math.PI}}
- else{s.x=clamp(s.x+(p.x-px)/r.width,0,1);s.y=clamp(s.y+(p.y-py)/r.height,0,1)}updAll()});
-['pointerup','pointercancel'].forEach(t=>stage.addEventListener(t,ev=>ptrs.delete(ev.pointerId)));
-const bump=d=>{const s=find(sel);if(s){s.s=clamp(s.s+d,.04,.9);updAll()}};
-const tweak=f=>{const s=find(sel);if(s){f(s);updAll()}};$('#srl').onclick=()=>tweak(s=>s.r-=15);$('#srr').onclick=()=>tweak(s=>s.r+=15);$('#sfl').onclick=()=>tweak(s=>s.fx*=-1);$('#sm').onclick=()=>bump(-.03);$('#sp').onclick=()=>bump(.03);$('#sdel').onclick=()=>delSticker(sel);
-$('#ssz').oninput=e=>{const s=find(sel);if(s){s.s=e.target.value/100;updAll()}};
-/* ---------- panels ---------- */
-const seg=s=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(s)].map(x=>x.segment):Array.from(s);
-const EM={Faces:'😀😎🤩😜🥳😍🤪😇🤠🥸😈🤡',Party:'🎉🎊🎈🎂🥂🎁🪩🎶🎤🎸✨💃',Props:'👑🎩🕶️🎀🧢👒🪄🦄🌈⭐🎭🧙',Fun:'❤️🔥💯👍💋🌸🍕🍩🐶🐱🦋🌟'};
-const ps=$('#p-stickers');
-for(const k in EM){const h=document.createElement('h3');h.textContent=k;ps.appendChild(h);const d=document.createElement('div');seg(EM[k]).forEach(ch=>{const b=document.createElement('button');b.className='em';b.textContent=ch;b.onclick=()=>addSticker(ch);d.appendChild(b)});ps.appendChild(d)}
-ps.insertAdjacentHTML('beforeend','<h3>Your own emoji</h3><div class="row" style="justify-content:flex-start"><input id="cem" class="chip" style="width:120px;-webkit-user-select:text;user-select:text" placeholder="Type emoji"><button class="btn" id="cadd">Add</button><button class="btn" id="cclr">Clear all</button></div>');
-$('#cadd').onclick=()=>{const v=seg($('#cem').value.trim());v.forEach(addSticker);$('#cem').value=''};$('#cclr').onclick=clearStickers;
-function chips(el,list,key){el.innerHTML='';list.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(S[key]===v?' on':'');b.textContent=l;b.onclick=()=>{S[key]=v;store();chips(el,list,key);redraw()};el.appendChild(b)})}
-chips($('#cf'),FR,'frame');chips($('#cfi'),FI,'filter');
-function tab(t){$$('.tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.pn').forEach(p=>p.hidden=p.id!=='p-'+t)}
-$$('.tabs .btn').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$$('[data-m]').forEach(b=>b.onclick=()=>{S.mode=+b.dataset.m;store();modeUi()});
-const modeUi=()=>$$('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===S.mode));
-$('#semail').value=S.email;$('#stext').value=S.text;$('#scd').value=S.cd;$('#srs').value=S.reset;
-$('#semail').oninput=e=>{S.email=e.target.value.trim();store()};$('#stext').oninput=e=>{S.text=e.target.value;store();redraw()};
-$('#scd').onchange=e=>{S.cd=+e.target.value;store()};$('#srs').onchange=e=>{S.reset=+e.target.value;store()};
-/* ---------- capture ---------- */
-function grab(W=1200,H=900){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),vw=vid.videoWidth||W,vh=vid.videoHeight||H,sc=Math.max(W/vw,H/vh),sw=W/sc,sh=H/sc;
- x.save();if(facing==='user'){x.translate(W,0);x.scale(-1,1)}x.drawImage(vid,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,W,H);x.restore();filt(x,W,H,S.filter);drawFrame(x,W,H,S.frame,S.text);
- x.textAlign='center';x.textBaseline='middle';stickers.forEach(s=>{x.save();x.translate(s.x*W,s.y*H);x.rotate(s.r*Math.PI/180);x.scale(s.fx,1);x.font=`${s.s*W}px "Apple Color Emoji",serif`;x.fillText(s.ch,0,0);x.restore()});return c}
-function strip(shots){const w=600,h=450,p=24,top=70,bot=90,c=document.createElement('canvas');c.width=w+p*2;c.height=top+bot+shots.length*h+(shots.length-1)*p;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);shots.forEach((s,i)=>x.drawImage(s,p,top+i*(h+p),w,h));x.fillStyle='#222';x.textAlign='center';x.textBaseline='middle';x.font='800 36px system-ui';x.fillText(S.text,c.width/2,top/2);x.font='24px system-ui';x.fillText(new Date().toLocaleDateString(),c.width/2,c.height-bot/2);return c}
-async function shoot(){if(busy||!stream)return;busy=true;$('#shut').disabled=true;sel=null;updAll();const n=S.mode,shots=[],cd=$('#cd');
- for(let i=0;i<n;i++){const tag=n>1?`<small>Photo ${i+1} of ${n}</small>`:'';for(let k=S.cd;k>0;k--){cd.innerHTML=k+tag;await sleep(1000)}cd.innerHTML=n>1&&!S.cd?tag:'';const f=$('#fl');f.style.transition='none';f.style.opacity=1;shots.push(grab());await sleep(40);f.style.transition='opacity .35s';f.style.opacity=0;if(i<n-1)await sleep(900)}
- cd.innerHTML='';const out=n>1?strip(shots):shots[0];out.toBlob(b=>{blob=b;rurl&&URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(b);$('#rimg').src=rurl;$('#res').hidden=false;busy=false;$('#shut').disabled=false;armReset()},'image/jpeg',.92)}
-$('#shut').onclick=shoot;
-function armReset(){clearTimeout(rt);if(document.body.classList.contains('kiosk'))rt=setTimeout(done,S.reset*1000)}
-$('#res').addEventListener('pointerdown',armReset);
-function done(){clearTimeout(rt);$('#res').hidden=true;$('#qm').hidden=true;if(document.body.classList.contains('kiosk'))clearStickers()}
-$('#bDone').onclick=done;
-function dl(){const a=document.createElement('a');a.href=rurl;a.download='photobooth.jpg';document.body.appendChild(a);a.click();a.remove()}
-$('#bShare').onclick=async()=>{const f=new File([blob],'photobooth.jpg',{type:'image/jpeg'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:S.text});else dl()}catch(e){}};
-const mailto=()=>'mailto:'+encodeURIComponent(S.email)+'?subject='+encodeURIComponent(S.text+' photo')+'&body='+encodeURIComponent('Photo from the booth. Attach it via Share > Mail.');
-$('#bMail').onclick=()=>{if(!S.email)return toast('Set an email address in Settings first');location.href=mailto()};
-$('#bQr').onclick=()=>{if(!S.email)return toast('Set an email address in Settings first');try{const q=qrcode(0,'M');q.addData(mailto());q.make();$('#qbox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});$('#qt').textContent='Scan to start an email to '+S.email;$('#qm').hidden=false}catch(e){toast('QR could not be created')}};
-$('#qx').onclick=()=>$('#qm').hidden=true;
-/* ---------- kiosk ---------- */
-function kiosk(on){document.body.classList.toggle('kiosk',on);if(on){tab('stickers');const d=document.documentElement;d.requestFullscreen&&d.requestFullscreen().catch(()=>{})}else{clearTimeout(rt);document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}setTimeout(redraw,150)}
-$('#kio').onclick=()=>kiosk(true);
-let taps=0,tt;$('#exit').onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,3000);if(taps>=5){taps=0;kiosk(false)}};
-new ResizeObserver(redraw).observe(stage);addEventListener('resize',redraw);
-modeUi();redraw();cam();
-</script></body></html>
+"use strict";
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Layout of the 1200x1800 print ---------- */
+const W = 1200, H = 1800, CELL_W = 535, CELL_H = 750;
+const CELLS = [[50,50],[615,50],[50,830],[615,830]];   // bottom 220px = caption strip
+
+/* ---------- Settings (localStorage) ---------- */
+const DEFAULTS = {countSecs:3, resetSecs:30, pin:"1234",
+                  autoDownload:true, fullscreen:false, caption:"Happy 3rd Birthday!"};
+let cfg = {...DEFAULTS};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem("booth") || "{}")); } catch {}
+const saveCfg = () => { try { localStorage.setItem("booth", JSON.stringify(cfg)); } catch {} };
+
+/* ---------- IndexedDB: overlay + backup photos ---------- */
+const dbReady = new Promise(resolve => {
+  try {
+    const req = indexedDB.open("photobooth", 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore("files");   // the overlay
+      req.result.createObjectStore("photos");  // keyed by filename
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  } catch { resolve(null); }
+});
+async function db(store, method, ...args) {
+  const d = await dbReady;
+  if (!d) throw new Error("Storage unavailable");
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction(store, method.startsWith("get") ? "readonly" : "readwrite");
+    const req = tx.objectStore(store)[method](...args);
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+}
+
+/* ---------- Helpers ---------- */
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Bad image")); };
+    img.src = url;
+  });
+}
+const toBlob = (canvas, type="image/jpeg") =>
+  new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error("Export failed")), type, 0.92));
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+/* Share sheet (offers "Save Image") where supported, otherwise download */
+async function shareOrDownload(blob, name) {
+  const file = new File([blob], name, {type: blob.type});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file]}); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  download(blob, name);
+}
+
+/* ---------- Overlay ---------- */
+let overlayImg = null;
+
+function drawDefaultBorder(ctx) {
+  ctx.strokeStyle = "#c9a96a";
+  ctx.lineWidth = 6;  ctx.strokeRect(18, 18, W-36, H-36);
+  ctx.lineWidth = 2;  ctx.strokeRect(32, 32, W-64, H-64);
+  CELLS.forEach(([x,y]) => ctx.strokeRect(x, y, CELL_W, CELL_H));
+  ctx.fillStyle = "#a95f68";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "italic 500 84px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillText(cfg.caption, W/2, 1668, W-140);
+  ctx.fillStyle = "#c9a96a";
+  ctx.font = "42px Georgia, serif";
+  ctx.fillText("♥  ♥  ♥", W/2, 1738);
+}
+const drawOverlay = ctx => overlayImg ? ctx.drawImage(overlayImg, 0, 0, W, H) : drawDefaultBorder(ctx);
+
+function renderOverlayPreview() {
+  const ctx = $("overlayPreview").getContext("2d");
+  ctx.setTransform(1/3, 0, 0, 1/3, 0, 0);
+  ctx.fillStyle = "#fbf7f0"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#cfc6c0"; CELLS.forEach(([x,y]) => ctx.fillRect(x, y, CELL_W, CELL_H));
+  drawOverlay(ctx);
+}
+
+$("overlayFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const status = $("overlayStatus");
+  try {
+    if (file.type !== "image/png") throw new Error("Please choose a PNG file.");
+    const img = await loadImage(file);
+    if (Math.abs(img.width / img.height - 2/3) > 0.01)
+      throw new Error(`That image is ${img.width}×${img.height}. It needs a 2:3 shape, like 1200×1800.`);
+    overlayImg = img;
+    renderOverlayPreview();
+    await db("files", "put", file, "overlay");
+    status.textContent = "Overlay saved. If photos are hidden in the preview, the PNG isn't transparent there.";
+  } catch (err) { status.textContent = err.message; }
+};
+$("overlayRemove").onclick = async () => {
+  overlayImg = null; renderOverlayPreview();
+  try { await db("files", "delete", "overlay"); } catch {}
+  $("overlayStatus").textContent = "Using the default border.";
+};
+$("guideBtn").onclick = async () => {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fbf7f0"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#999";
+  CELLS.forEach(([x,y]) => ctx.fillRect(x, y, CELL_W, CELL_H));
+  ctx.fillStyle = "#333"; ctx.textAlign = "center"; ctx.font = "36px sans-serif";
+  CELLS.forEach(([x,y], i) => ctx.fillText(`Photo ${i+1}: ${CELL_W}×${CELL_H} at ${x},${y}`, x+CELL_W/2, y+CELL_H/2));
+  ctx.fillText("Caption area: y 1580 to 1800", W/2, 1700);
+  shareOrDownload(await toBlob(c, "image/png"), "overlay-layout-guide.png");
+};
+
+/* ---------- Settings form ---------- */
+function fillForm() {
+  for (const key of Object.keys(DEFAULTS)) {
+    const el = $(key);
+    if (el.type === "checkbox") el.checked = cfg[key]; else el.value = cfg[key];
+  }
+}
+for (const key of Object.keys(DEFAULTS)) {
+  $(key).addEventListener("input", e => {
+    const el = e.target;
+    if (el.type === "checkbox") cfg[key] = el.checked;
+    else if (el.type === "number") {
+      const n = Math.round(+el.value);
+      if (n >= +el.min && n <= +el.max) cfg[key] = n;
+    } else if (key === "pin") {
+      el.value = el.value.replace(/\D/g, "");
+      if (el.value.length === 4) cfg.pin = el.value;
+    } else cfg[key] = el.value.trim();
+    saveCfg();
+    if (key === "caption") renderOverlayPreview();
+  });
+  $(key).addEventListener("change", fillForm);  // snap invalid entries back
+}
+
+/* ---------- Saved photo gallery ---------- */
+let galleryUrls = [];
+async function renderGallery() {
+  const box = $("gallery");
+  galleryUrls.forEach(URL.revokeObjectURL); galleryUrls = [];
+  box.textContent = "";
+  try {
+    const names = await db("photos", "getAllKeys");
+    for (const name of names.reverse()) {
+      const blob = await db("photos", "get", name);
+      const btn = document.createElement("button"), img = document.createElement("img");
+      img.src = URL.createObjectURL(blob); img.alt = name; galleryUrls.push(img.src);
+      btn.appendChild(img);
+      btn.onclick = () => shareOrDownload(blob, name);
+      box.appendChild(btn);
+    }
+  } catch {}
+}
+$("clearGallery").onclick = async () => {
+  if (!confirm("Delete every saved copy in this browser?")) return;
+  try { await db("photos", "clear"); } catch {}
+  renderGallery();
+};
+
+/* ---------- Camera ---------- */
+const video = $("video");
+let stream = null, starting = false;
+const cameraLive = () => stream && stream.getVideoTracks().some(t => t.readyState === "live");
+
+async function startCamera() {
+  if (starting) return;
+  starting = true;
+  $("cameraError").hidden = true;
+  try {
+    if (!cameraLive()) {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera needs HTTPS and a current browser.");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio:false, video:{facingMode:"user", width:{ideal:1920}, height:{ideal:1440}}});
+      video.srcObject = stream;
+    }
+    await video.play();
+    if ($("kiosk").hidden) stopCamera();
+  } catch (err) {
+    $("cameraErrorText").textContent = err.name === "NotAllowedError"
+      ? "Camera access is blocked. Allow it in Safari's settings, then try again." : err.message;
+    $("cameraError").hidden = false;
+  }
+  starting = false;
+}
+function stopCamera() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null;
+}
+$("retryCamera").onclick = () => { stopCamera(); startCamera(); };
+
+/* Fit the stage (cell aspect ratio) into the available space */
+function sizeStage() {
+  const area = $("stageArea");
+  const h = Math.min(area.clientHeight, area.clientWidth * CELL_H / CELL_W);
+  $("stage").style.height = h + "px";
+  $("stage").style.width = h * CELL_W / CELL_H + "px";
+}
+new ResizeObserver(sizeStage).observe($("stageArea"));
+
+/* ---------- Sound (synthesized, no files) ---------- */
+let audio = null;
+function unlockAudio() {   // must be called from a tap
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+  } catch {}
+}
+function beep(freq, dur) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+function shutter() {       // two short filtered noise bursts = "ka-chick"
+  if (!audio) return;
+  [0, 0.09].forEach(delay => {
+    const len = Math.floor(audio.sampleRate * 0.05);
+    const buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, 3);
+    const src = audio.createBufferSource(), f = audio.createBiquadFilter();
+    src.buffer = buf; f.type = "highpass"; f.frequency.value = 1500;
+    src.connect(f).connect(audio.destination); src.start(audio.currentTime + delay);
+  });
+}
+
+/* ---------- Capture ---------- */
+let mode = "color";
+/* "session" changes whenever a run is cancelled, so old async work stops itself */
+let session = 0;
+
+$("toggle").onclick = e => {
+  const m = e.target.dataset.mode;
+  if (!m) return;
+  mode = m;
+  $("stage").parentElement.classList.toggle("bw", m === "bw");
+  [...$("toggle").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+};
+
+/* Grab one mirrored, cover-cropped frame */
+function grabFrame() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) throw new Error("Camera not ready");
+  const c = document.createElement("canvas"); c.width = CELL_W; c.height = CELL_H;
+  const ctx = c.getContext("2d", {willReadFrequently:true});
+  const scale = Math.max(CELL_W / vw, CELL_H / vh);
+  const sw = CELL_W / scale, sh = CELL_H / scale;
+  ctx.translate(CELL_W, 0); ctx.scale(-1, 1);          // match the mirrored preview
+  ctx.drawImage(video, (vw-sw)/2, (vh-sh)/2, sw, sh, 0, 0, CELL_W, CELL_H);
+  if (mode === "bw") {                                  // manual: Safari lacks ctx.filter
+    const img = ctx.getImageData(0, 0, CELL_W, CELL_H), d = img.data;
+    for (let i = 0; i < d.length; i += 4)
+      d[i] = d[i+1] = d[i+2] = 0.2126*d[i] + 0.7152*d[i+1] + 0.0722*d[i+2];
+    ctx.putImageData(img, 0, 0);
+  }
+  return c;
+}
+
+async function runSequence() {
+  if (!cameraLive() || !video.videoWidth) { startCamera(); return; }
+  unlockAudio();
+  const run = ++session, shots = [];
+  $("toggle").hidden = $("start").hidden = true;
+  $("progress").hidden = false;
+  try {
+    for (let n = 1; n <= 4; n++) {
+      $("progress").textContent = `Photo ${n} of 4`;
+      for (let s = cfg.countSecs; s > 0; s--) {
+        const el = $("countdown");
+        el.textContent = s;
+        el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+        beep(660, 0.12);
+        await sleep(1000);
+        if (run !== session) return;
+        $("message").textContent = "";
+      }
+      $("countdown").textContent = "";
+      shots.push(grabFrame());
+      shutter();
+      $("flash").classList.remove("go"); void $("flash").offsetWidth; $("flash").classList.add("go");
+      $("message").textContent = n < 4 ? `Photo ${n} of 4 captured! Get ready for #${n+1}…` : "All done! Making your picture…";
+      await sleep(n < 4 ? 1800 : 900);
+      if (run !== session) return;
+    }
+    await finish(shots, run);
+  } catch (err) {
+    if (run !== session) return;
+    resetBooth();
+    $("message").textContent = "Oops, let's try that again!";
+    startCamera();
+  }
+}
+$("start").onclick = runSequence;
+
+/* ---------- Composite + final screen ---------- */
+let finalBlob = null, finalName = "", finalUrl = "", resetTimer = null;
+
+async function finish(shots, run) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fbf7f0"; ctx.fillRect(0, 0, W, H);
+  shots.forEach((shot, i) => ctx.drawImage(shot, ...CELLS[i]));
+  drawOverlay(ctx);
+  const blob = await toBlob(c);
+  if (run !== session) return;
+
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  finalName = `photobooth-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  finalBlob = blob;
+  finalUrl = URL.createObjectURL(blob);
+  $("finalImg").src = finalUrl;
+  $("booth").hidden = true; $("final").hidden = false;
+
+  db("photos", "put", blob, finalName).catch(() => {});   // backup copy
+  if (cfg.autoDownload) download(blob, finalName);
+  startResetTimer();
+}
+
+function startResetTimer() {
+  clearInterval(resetTimer);
+  const total = cfg.resetSecs * 1000, end = Date.now() + total;
+  const tick = () => {
+    const left = end - Date.now();
+    $("barFill").style.transform = `scaleX(${Math.max(0, left / total)})`;
+    $("resetText").textContent = `Starting over in ${Math.max(0, Math.ceil(left / 1000))} seconds`;
+    if (left <= 0) resetBooth();
+  };
+  tick();
+  resetTimer = setInterval(tick, 200);
+}
+
+function resetBooth() {
+  session++;
+  clearInterval(resetTimer);
+  if (finalUrl) URL.revokeObjectURL(finalUrl);
+  finalUrl = ""; finalBlob = null;
+  $("finalImg").removeAttribute("src");
+  $("countdown").textContent = $("message").textContent = "";
+  $("progress").hidden = true;
+  $("toggle").hidden = $("start").hidden = false;
+  clearTimeout(shareTimer);
+  $("sendBtn").disabled = false;
+  $("shareStatus").textContent = "";
+  $("final").hidden = true; $("booth").hidden = false;
+  $("toggle").firstElementChild.click();   // each group starts in color
+}
+$("done").onclick = resetBooth;
+$("saveBtn").onclick = () => {
+  if (!finalBlob) return;
+  startResetTimer();
+  download(finalBlob, finalName);
+  $("shareStatus").textContent = "If Safari asks, tap Download.";
+};
+
+/* Send: opens the iPad share sheet (AirDrop, Messages, Mail, Print...).
+   The auto-reset pauses while the sheet is open. */
+let shareTimer = null;
+$("sendBtn").onclick = async () => {
+  if (!finalBlob) return;
+  const file = new File([finalBlob], finalName, {type:"image/jpeg"});
+  const status = $("shareStatus"), run = session;
+  if (!navigator.canShare?.({files:[file]})) {
+    status.textContent = "Sending isn't available here. Use Download to iPad.";
+    return;
+  }
+  clearInterval(resetTimer);
+  $("sendBtn").disabled = true;
+  status.textContent = "";
+  $("resetText").textContent = "Take your time. The timer is paused.";
+  // Safety net in case the share sheet never reports back
+  shareTimer = setTimeout(resetBooth, 180000);
+  try {
+    await navigator.share({files:[file]});
+  } catch (err) {
+    if (err.name !== "AbortError" && run === session)
+      status.textContent = "Couldn't open sharing. Use Download to iPad.";
+  }
+  if (run !== session) return;   // booth was already reset
+  clearTimeout(shareTimer);
+  $("sendBtn").disabled = false;
+  startResetTimer();
+};
+
+/* ---------- Mode switching ---------- */
+let wakeLock = null;
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+$("launch").onclick = () => {
+  unlockAudio();
+  if (cfg.fullscreen) {
+    const el = document.documentElement;
+    try { (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {}); } catch {}
+  }
+  $("settings").hidden = true; $("kiosk").hidden = false;
+  resetBooth(); startCamera(); keepAwake(); sizeStage();
+};
+function exitKiosk() {
+  resetBooth(); stopCamera();
+  wakeLock?.release().catch(() => {}); wakeLock = null;
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement)
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } catch {}
+  $("kiosk").hidden = true; $("settings").hidden = false;
+  renderGallery();
+}
+/* Recover after the iPad sleeps or Safari is backgrounded */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || $("kiosk").hidden) return;
+  startCamera(); keepAwake();
+});
+
+/* ---------- PIN keypad ---------- */
+let entry = "", pinTimer = null;
+const closePin = () => { $("pinModal").hidden = true; clearTimeout(pinTimer); };
+const showDots = () => $("pinDots").textContent = "●".repeat(entry.length) + "○".repeat(4 - entry.length);
+const armPinTimeout = () => { clearTimeout(pinTimer); pinTimer = setTimeout(closePin, 15000); };
+
+["1","2","3","4","5","6","7","8","9","✕","0","⌫"].forEach(k => {
+  const b = document.createElement("button");
+  b.textContent = k;
+  b.onclick = () => {
+    armPinTimeout();
+    if (k === "✕") return closePin();
+    if (k === "⌫") entry = entry.slice(0, -1);
+    else if (entry.length < 4) entry += k;
+    showDots();
+    if (entry.length < 4) return;
+    if (entry === cfg.pin) { closePin(); exitKiosk(); return; }
+    entry = "";
+    const card = $("pinCard");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    showDots();
+  };
+  $("keys").appendChild(b);
+});
+$("exitTrigger").onclick = () => { entry = ""; showDots(); $("pinModal").hidden = false; armPinTimeout(); };
+
+/* ---------- iPad Safari gesture guards ---------- */
+["gesturestart","gesturechange","dblclick","contextmenu"].forEach(type =>
+  document.addEventListener(type, e => e.preventDefault(), {passive:false}));
+/* Only the settings page may scroll */
+document.addEventListener("touchmove", e => {
+  if (!e.target.closest("#settings")) e.preventDefault();
+}, {passive:false});
+
+/* ---------- Init ---------- */
+fillForm();
+renderOverlayPreview();
+db("files", "get", "overlay")
+  .then(async blob => { if (blob) overlayImg = await loadImage(blob); })
+  .catch(() => {})
+  .finally(renderOverlayPreview);
+document.fonts?.ready.then(renderOverlayPreview);
+renderGallery();
+</script>
+</body>
+</html>
